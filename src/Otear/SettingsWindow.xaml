@@ -73,6 +73,10 @@
                             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE799;" /></tk:SettingsCard.HeaderIcon>
                             <ToggleSwitch x:Name="AspectSwitch" Toggled="OnAspectToggled" />
                         </tk:SettingsCard>
+                        <tk:SettingsCard Header="Open files in a new window" Description="Files opened from Explorer, and starting Otear again, get a window of their own instead of replacing what is playing. Ctrl+N always opens a new window.">
+                            <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8A7;" /></tk:SettingsCard.HeaderIcon>
+                            <ToggleSwitch x:Name="NewWindowSwitch" Toggled="OnNewWindowToggled" />
+                        </tk:SettingsCard>
                         <tk:SettingsCard Header="Default media player" Description="Choose Otear for video and audio files in Windows Settings › Default apps (requires the installer)."
                                          IsClickEnabled="True" Click="OnOpenDefaultApps">
                             <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7AC;" /></tk:SettingsCard.HeaderIcon>

@@ -26,7 +26,7 @@ A modern media player for Windows 11 built on [mpv](https://mpv.io) (libmpv 0.42
   deinterlace, speed, picture equaliser, stream info), audio (track, device, delay, 10-band equaliser) and
   subtitles (primary/secondary track, load file, delay, size, position).
 - **Light and dark themes** (or follow Windows), Mica windows, Windows 11 settings page.
-- Resume where you left off, recent files, drag and drop (files, folders, subtitles), single instance,
+- Resume where you left off, recent files, drag and drop (files, folders, subtitles), one window or several (Ctrl+N),
   window that fits and keeps the video's aspect ratio, full screen, always on top, screenshots.
 
 <p align="center">
@@ -127,6 +127,7 @@ Keys are shown on a US layout.
 | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> | Open folder |
 | <kbd>Ctrl</kbd> + <kbd>U</kbd> | Open URL |
 | <kbd>Ctrl</kbd> + <kbd>W</kbd> | Close file |
+| <kbd>Ctrl</kbd> + <kbd>N</kbd> | New window |
 | <kbd>PgUp</kbd> / <kbd>PgDn</kbd> | Previous / next file |
 | <kbd>S</kbd> | Screenshot (<kbd>Shift</kbd> + <kbd>S</kbd>: without subtitles) |
 | **Mouse** | |

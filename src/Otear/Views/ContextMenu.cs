@@ -17,6 +17,7 @@ internal static class ContextMenu
 
         items.Add(Item("Open file…", "", () => _ = host.OpenFilesAsync(), VirtualKey.O, VirtualKeyModifiers.Control));
         items.Add(Item("Open URL…", "", () => _ = host.OpenUrlAsync(), VirtualKey.U, VirtualKeyModifiers.Control));
+        items.Add(Item("New window", "", host.OpenNewWindow, VirtualKey.N, VirtualKeyModifiers.Control));
         items.Add(new MenuFlyoutSeparator());
 
         items.Add(Item(p.IsPaused ? "Play" : "Pause", p.IsPaused ? "" : "", p.TogglePause, VirtualKey.Space));

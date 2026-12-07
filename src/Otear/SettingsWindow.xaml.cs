@@ -86,6 +86,15 @@ public sealed partial class SettingsWindow : Window
 
     private bool _positioned;
 
+    /// <summary>Shows values that another Otear window changed meanwhile (when open; showing it reloads anyway).</summary>
+    public void RefreshValues()
+    {
+        if (!AppWindow.IsVisible) return;
+        _loading = true;
+        try { LoadValues(); }
+        finally { _loading = false; }
+    }
+
     /// <summary>Refreshes the values and shows the window (centred over <paramref name="owner"/> the first time).</summary>
     public void Present(AppWindow? owner = null)
     {
@@ -136,6 +145,7 @@ public sealed partial class SettingsWindow : Window
         ResumeSwitch.IsOn = _s.ResumePlayback;
         AutoFitSwitch.IsOn = _s.AutoFitWindow;
         AspectSwitch.IsOn = _s.LockAspectRatio;
+        NewWindowSwitch.IsOn = _s.OpenInNewWindow;
 
         HdrBox.SelectedIndex = (int)_s.HdrMode;
         HdrCard.Description = _hdr.IsHdrDisplay
@@ -211,6 +221,7 @@ public sealed partial class SettingsWindow : Window
             ("Ctrl+O  /  Ctrl+Shift+O", "Open file / folder"),
             ("Ctrl+U", "Open URL"),
             ("Ctrl+W", "Close file"),
+            ("Ctrl+N", "New window"),
             ("Ctrl+,", "Settings"),
         ];
         ShortcutGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
@@ -274,6 +285,7 @@ public sealed partial class SettingsWindow : Window
     }
     private void OnAutoFitToggled(object sender, RoutedEventArgs e) { if (!_loading) _s.AutoFitWindow = AutoFitSwitch.IsOn; }
     private void OnAspectToggled(object sender, RoutedEventArgs e) { if (!_loading) _s.LockAspectRatio = AspectSwitch.IsOn; }
+    private void OnNewWindowToggled(object sender, RoutedEventArgs e) { if (!_loading) _s.OpenInNewWindow = NewWindowSwitch.IsOn; }
 
     private void OnAutoHideChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
     {

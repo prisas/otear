@@ -9,6 +9,9 @@ public static class Program
 {
     private static string[] s_args = [];
 
+    /// <summary>True when another Otear window was already open at launch (this one is an additional window).</summary>
+    internal static bool IsAdditionalWindow { get; private set; }
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -16,11 +19,20 @@ public static class Program
         s_args = args;
         WinRT.ComWrappersSupport.InitializeComWrappers();
 
-        // Single instance: a second launch hands its files to the running window and exits.
-        if (!args.Contains("--new-window"))
+        // One window by default: a second launch hands its files to the running window and exits. Each window is
+        // its own process; "--new-window" (Ctrl+N) or the "Open files in a new window" setting start another one.
+        if (args.Contains("--new-window"))
+        {
+            IsAdditionalWindow = true;
+        }
+        else
         {
             var main = AppInstance.FindOrRegisterForKey("Otear.Main");
-            if (!main.IsCurrent)
+            if (!main.IsCurrent && Otear.Services.SettingsService.Read(out _)?.OpenInNewWindow == true)
+            {
+                IsAdditionalWindow = true;
+            }
+            else if (!main.IsCurrent)
             {
                 var activation = AppInstance.GetCurrent().GetActivatedEventArgs();
                 Win32.AllowSetForegroundWindow(Win32.ASFW_ANY);

@@ -148,7 +148,32 @@ public sealed partial class MainWindow : Window, IPlayerHost
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
         int w = Math.Min((int)(widthDip * Scale), area.Width);
         int h = Math.Min((int)(heightDip * Scale), area.Height);
-        AppWindow.MoveAndResize(new RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
+        int x = area.X + (area.Width - w) / 2, y = area.Y + (area.Height - h) / 2;
+        if (Program.IsAdditionalWindow)
+        {
+            // Step each additional window down and right, so it does not open exactly on top of the others.
+            int step = (int)(32 * Scale) * CascadeIndex();
+            x = Math.Min(x + step, Math.Max(area.X, area.X + area.Width - w));
+            y = Math.Min(y + step, Math.Max(area.Y, area.Y + area.Height - h));
+        }
+        AppWindow.MoveAndResize(new RectInt32(x, y, w, h));
+    }
+
+    /// <summary>0 when no other Otear process runs, else 1, 2, 3… (cycling after 6).</summary>
+    private static int CascadeIndex()
+    {
+        try
+        {
+            var name = Path.GetFileNameWithoutExtension(Environment.ProcessPath);
+            var others = System.Diagnostics.Process.GetProcessesByName(name);
+            int count = others.Length - 1;
+            foreach (var p in others) p.Dispose();
+            return count <= 0 ? 0 : (count - 1) % 6 + 1;
+        }
+        catch
+        {
+            return 1;
+        }
     }
 
     // ------------------------------------------------------------------ modes, theme, caption buttons
@@ -447,6 +472,11 @@ public sealed partial class MainWindow : Window, IPlayerHost
     /// <summary>Builds the (hidden) settings window when the app is idle, so the first open is instant too.</summary>
     private async void PrewarmSettingsWindow()
     {
+        // Other Otear windows share the settings and recent files: follow what they save (after the first frame,
+        // off the startup path).
+        _settingsService.Reloaded += () => _settingsWindow?.RefreshValues();
+        _settingsService.WatchForChanges(DispatcherQueue);
+        _recent.WatchForChanges(DispatcherQueue);
         await Task.Delay(3000);
         if (_closed) return;
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
@@ -461,6 +491,24 @@ public sealed partial class MainWindow : Window, IPlayerHost
     {
         RememberPosition();
         _player.Stop();
+    }
+
+    /// <summary>Opens another, independent Otear window (a new process; Ctrl+N).</summary>
+    public void OpenNewWindow()
+    {
+        try
+        {
+            Win32.AllowSetForegroundWindow(Win32.ASFW_ANY);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--new-window")
+            {
+                UseShellExecute = false,
+                WorkingDirectory = AppPaths.AppDirectory,
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Could not open a new window", ex);
+        }
     }
 
     /// <summary>Opens files, folders or URLs (folders expand to their media files).</summary>
@@ -577,6 +625,7 @@ public sealed partial class MainWindow : Window, IPlayerHost
                 case VirtualKey.U: _ = OpenUrlAsync(); return true;
                 case Comma: ShowSettings(); return true;
                 case VirtualKey.W: CloseMedia(); return true;
+                case VirtualKey.N: OpenNewWindow(); return true;
                 case VirtualKey.L when _player.HasMedia: _player.SetLoopFile(_player.LoopFile == "no"); return true;
                 case VirtualKey.Left when _player.HasMedia: _player.PreviousChapter(); return true;
                 case VirtualKey.Right when _player.HasMedia: _player.NextChapter(); return true;
@@ -668,6 +717,7 @@ public sealed partial class MainWindow : Window, IPlayerHost
         _player.Dispose();
         Step("player");
         _settingsService.Dispose();
+        _recent.Dispose();
         Step("settings");
         Log.Info("shutdown:" + steps);
     }

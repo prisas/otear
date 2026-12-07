@@ -50,22 +50,41 @@ public sealed partial class RecentItem
     public Microsoft.UI.Xaml.Visibility ProgressVisibility => HasProgress ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
 }
 
-/// <summary>Most-recently-opened media, persisted to recent.json.</summary>
-internal sealed class RecentFilesService
+/// <summary>
+/// Most-recently-opened media, persisted to recent.json. Several Otear windows (one process each) share the
+/// file: every change starts from what is on disk, and changes saved by another window show up while running
+/// (<see cref="WatchForChanges"/>).
+/// </summary>
+internal sealed class RecentFilesService : IDisposable
 {
     private const int MaxEntries = 20;
     private readonly List<RecentEntry> _entries;
+    private FileWatch? _watch;
+    private string? _lastJson;
     public ObservableCollection<RecentItem> Items { get; } = new();
 
     public RecentFilesService()
     {
-        _entries = Load();
+        _entries = Load(out _lastJson) ?? [];
         Rebuild();
     }
+
+    /// <summary>Starts following changes other windows save. Call on the UI thread.</summary>
+    public void WatchForChanges(Microsoft.UI.Dispatching.DispatcherQueue dispatcher) =>
+        _watch ??= new FileWatch(AppPaths.RecentFile, dispatcher, () =>
+        {
+            // This window's own saves come back here too: skip them (same content) instead of rebuilding the list.
+            if (Load(out var json) is not { } entries || json == _lastJson) return;
+            _lastJson = json;
+            _entries.Clear();
+            _entries.AddRange(entries);
+            Rebuild();
+        });
 
     public void Touch(string path, string? title, double position, double duration)
     {
         if (string.IsNullOrWhiteSpace(path)) return;
+        Sync();
         var e = _entries.FirstOrDefault(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase));
         if (e is null)
         {
@@ -87,8 +106,10 @@ internal sealed class RecentFilesService
 
     public void UpdatePosition(string path, double position, double duration)
     {
+        if (duration <= 0) return;
+        Sync();
         var e = _entries.FirstOrDefault(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase));
-        if (e is null || duration <= 0) return;
+        if (e is null) return;
         e.Position = position;
         e.Duration = duration;
         Save();
@@ -97,6 +118,7 @@ internal sealed class RecentFilesService
 
     public void Remove(string path)
     {
+        Sync();
         _entries.RemoveAll(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase));
         Save();
         Rebuild();
@@ -109,31 +131,52 @@ internal sealed class RecentFilesService
         Rebuild();
     }
 
+    public void Dispose() => _watch?.Dispose();
+
+    /// <summary>Starts a change from what is on disk, so it does not undo what another window saved.</summary>
+    private void Sync()
+    {
+        if (Load(out var json) is not { } entries) return;
+        _lastJson = json;
+        _entries.Clear();
+        _entries.AddRange(entries);
+    }
+
     private void Rebuild()
     {
         Items.Clear();
         foreach (var e in _entries) Items.Add(new RecentItem(e));
     }
 
-    private static List<RecentEntry> Load()
+    /// <summary>Reads recent.json; null when it is missing or unreadable.</summary>
+    private static List<RecentEntry>? Load(out string? json)
     {
+        json = null;
         try
         {
-            if (File.Exists(AppPaths.RecentFile))
-                return JsonSerializer.Deserialize(File.ReadAllText(AppPaths.RecentFile), AppJsonContext.Default.ListRecentEntry) ?? [];
+            if (!File.Exists(AppPaths.RecentFile)) return null;
+            // Share delete/write access, so another window can replace the file meanwhile.
+            using (var stream = new FileStream(AppPaths.RecentFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var reader = new StreamReader(stream))
+                json = reader.ReadToEnd();
+            return JsonSerializer.Deserialize(json, AppJsonContext.Default.ListRecentEntry) ?? [];
         }
         catch (Exception ex)
         {
             Log.Error("Could not read recent files", ex);
         }
-        return [];
+        return null;
     }
 
     private void Save()
     {
         try
         {
-            File.WriteAllText(AppPaths.RecentFile, JsonSerializer.Serialize(_entries, AppJsonContext.Default.ListRecentEntry));
+            var json = JsonSerializer.Serialize(_entries, AppJsonContext.Default.ListRecentEntry);
+            var tmp = $"{AppPaths.RecentFile}.{Environment.ProcessId}.tmp";
+            File.WriteAllText(tmp, json);
+            File.Move(tmp, AppPaths.RecentFile, overwrite: true);
+            _lastJson = json;
         }
         catch (Exception ex)
         {

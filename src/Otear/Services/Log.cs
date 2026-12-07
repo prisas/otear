@@ -29,7 +29,10 @@ internal static class Log
                     File.Copy(path, old, overwrite: true);
                     File.Delete(path);
                 }
-                File.AppendAllText(path, line, Encoding.UTF8);
+                // Other Otear windows (separate processes) append to the same log: share it with them.
+                using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                var bytes = Encoding.UTF8.GetBytes(line);
+                stream.Write(bytes);
             }
             catch
             {

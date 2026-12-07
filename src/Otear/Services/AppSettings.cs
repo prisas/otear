@@ -55,6 +55,13 @@ public sealed partial class AppSettings : ObservableObject
     private bool _showRemainingTime;
     public bool ShowRemainingTime { get => _showRemainingTime; set => SetProperty(ref _showRemainingTime, value); }
 
+    private bool _openInNewWindow;
+    /// <summary>
+    /// Files opened from Explorer, and launches from the Start menu, get a window of their own instead of
+    /// replacing what the open window plays. Ctrl+N opens a new window either way.
+    /// </summary>
+    public bool OpenInNewWindow { get => _openInNewWindow; set => SetProperty(ref _openInNewWindow, value); }
+
     // ---- Video
     private VideoQuality _quality = VideoQuality.Balanced;
     public VideoQuality Quality { get => _quality; set => SetProperty(ref _quality, value); }
@@ -175,52 +182,146 @@ public sealed partial class AppSettings : ObservableObject
 [JsonSerializable(typeof(List<RecentEntry>))]
 internal sealed partial class AppJsonContext : JsonSerializerContext;
 
-/// <summary>Loads and (debounced) saves <see cref="AppSettings"/>.</summary>
+/// <summary>
+/// Loads and (debounced) saves <see cref="AppSettings"/>. Several Otear windows (one process each) share the
+/// file: a save writes only the settings this window changed, on top of what is on disk, and changes saved by
+/// another window are picked up while running (<see cref="WatchForChanges"/>).
+/// </summary>
 internal sealed class SettingsService : IDisposable
 {
+    /// <summary>
+    /// Settings that belong to what a window is doing (its volume, where its control bar sits): they are saved,
+    /// so the next window starts with them, but are not pushed into windows that are already open.
+    /// </summary>
+    private static readonly HashSet<string> s_perWindow =
+    [
+        nameof(AppSettings.Volume), nameof(AppSettings.Muted),
+        nameof(AppSettings.ControlBarX), nameof(AppSettings.ControlBarY),
+    ];
+
     private readonly Timer _saveTimer;
+    private readonly Lock _dirtyLock = new();
+    private readonly Lock _saveLock = new();
+    private readonly HashSet<string> _dirty = [];
+    private FileWatch? _watch;
+    private bool _applyingReload;
+    private int _reloadRetries;
+
     public AppSettings Settings { get; }
+
+    /// <summary>Raised on the UI thread after settings saved by another window were applied.</summary>
+    public event Action? Reloaded;
 
     public SettingsService()
     {
-        Settings = Load();
+        Settings = Read(out _) ?? new AppSettings();
         _saveTimer = new Timer(_ => Save(), null, Timeout.Infinite, Timeout.Infinite);
-        Settings.PropertyChanged += (_, _) => _saveTimer.Change(600, Timeout.Infinite);
+        Settings.PropertyChanged += (_, e) =>
+        {
+            if (_applyingReload || e.PropertyName is null) return;
+            lock (_dirtyLock) _dirty.Add(e.PropertyName);
+            _saveTimer.Change(600, Timeout.Infinite);
+        };
     }
 
-    private static AppSettings Load()
+    /// <summary>Reads the settings file; null when it is missing or unreadable (<paramref name="busy"/>: try again).</summary>
+    internal static AppSettings? Read(out bool busy)
     {
+        busy = false;
         try
         {
-            if (File.Exists(AppPaths.SettingsFile))
-            {
-                using var stream = File.OpenRead(AppPaths.SettingsFile);
-                if (JsonSerializer.Deserialize(stream, AppJsonContext.Default.AppSettings) is { } s) return s;
-            }
+            if (!File.Exists(AppPaths.SettingsFile)) return null;
+            // Share delete/write access, so another window can replace the file meanwhile.
+            using var stream = new FileStream(AppPaths.SettingsFile, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            return JsonSerializer.Deserialize(stream, AppJsonContext.Default.AppSettings);
+        }
+        catch (IOException ex)
+        {
+            busy = true;
+            Log.Warn($"Settings file busy: {ex.Message}");
         }
         catch (Exception ex)
         {
             Log.Error("Could not read settings, using defaults", ex);
         }
-        return new AppSettings();
+        return null;
+    }
+
+    /// <summary>Starts following changes other windows save. Call on the UI thread, once the window is up.</summary>
+    public void WatchForChanges(Microsoft.UI.Dispatching.DispatcherQueue dispatcher) =>
+        _watch ??= new FileWatch(AppPaths.SettingsFile, dispatcher, Reload);
+
+    private void Reload()
+    {
+        var fresh = Read(out bool busy);
+        if (fresh is null)
+        {
+            if (busy && ++_reloadRetries <= 5) _watch?.Poke();
+            return;
+        }
+        _reloadRetries = 0;
+        HashSet<string> dirty;
+        lock (_dirtyLock) dirty = [.. _dirty];
+        _applyingReload = true;
+        try
+        {
+            // Only values that differ raise PropertyChanged, so this is cheap after this window's own saves.
+            foreach (var p in AppJsonContext.Default.AppSettings.Properties)
+            {
+                if (p.Get is null || p.Set is null || dirty.Contains(p.Name) || s_perWindow.Contains(p.Name)) continue;
+                p.Set(Settings, p.Get(fresh));
+            }
+        }
+        finally
+        {
+            _applyingReload = false;
+        }
+        Reloaded?.Invoke();
     }
 
     public void Save()
     {
-        try
+        lock (_saveLock)
         {
-            var tmp = AppPaths.SettingsFile + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(Settings, AppJsonContext.Default.AppSettings));
-            File.Move(tmp, AppPaths.SettingsFile, overwrite: true);
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Could not save settings", ex);
+            string[] dirty;
+            lock (_dirtyLock)
+            {
+                if (_dirty.Count == 0) return;
+                dirty = [.. _dirty];
+                _dirty.Clear();
+            }
+            try
+            {
+                // Start from the file, which may hold changes from other windows, and apply this window's.
+                var toWrite = Read(out _);
+                if (toWrite is null)
+                {
+                    toWrite = Settings;
+                }
+                else
+                {
+                    foreach (var p in AppJsonContext.Default.AppSettings.Properties)
+                    {
+                        if (p.Get is not null && p.Set is not null && dirty.Contains(p.Name)) p.Set(toWrite, p.Get(Settings));
+                    }
+                }
+                var tmp = $"{AppPaths.SettingsFile}.{Environment.ProcessId}.tmp";
+                File.WriteAllText(tmp, JsonSerializer.Serialize(toWrite, AppJsonContext.Default.AppSettings));
+                File.Move(tmp, AppPaths.SettingsFile, overwrite: true);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Could not save settings", ex);
+                lock (_dirtyLock) _dirty.UnionWith(dirty);
+                try { _saveTimer.Change(2000, Timeout.Infinite); } catch (ObjectDisposedException) { }
+            }
         }
     }
 
     public void Dispose()
     {
+        _watch?.Dispose();
         _saveTimer.Dispose();
         Save();
     }

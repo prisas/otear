@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1074" height="762" viewBox="0 0 1074 762" font-family="'Segoe UI Variable Text','Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1074" height="794" viewBox="0 0 1074 794" font-family="'Segoe UI Variable Text','Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif">
 <title>Otear keyboard shortcuts</title>
-<rect x=".5" y=".5" width="1073" height="761" rx="14" fill="#161b22" stroke="#30363d"/>
+<rect x=".5" y=".5" width="1073" height="793" rx="14" fill="#161b22" stroke="#30363d"/>
 <rect x='28' y='30' width='58' height='58' rx='8' fill='#0d1117'/>
 <rect x='28' y='28' width='58' height='58' rx='8' fill='#21262d' stroke='#373e47'/>
 <rect x='28' y='28' width='58' height='58' rx='8' fill='#f778ba' fill-opacity='0.16' stroke='#f778ba' stroke-opacity='.75'/>
@@ -385,20 +385,24 @@
 <text x='132' y='630.5' font-size='14' fill='#e6edf3'>Close file</text>
 <rect x='28' y='648' width='26' height='24' rx='6' fill='#0d1117'/>
 <rect x='28' y='646' width='26' height='24' rx='6' fill='#21262d' stroke='#373e47'/>
-<text x='41' y='662.5' font-size='12.5' font-weight='600' text-anchor='middle' fill='#e6edf3'>,</text>
-<text x='132' y='662.5' font-size='14' fill='#e6edf3'>Settings</text>
+<text x='41' y='662.5' font-size='12.5' font-weight='600' text-anchor='middle' fill='#e6edf3'>N</text>
+<text x='132' y='662.5' font-size='14' fill='#e6edf3'>New window</text>
 <rect x='28' y='680' width='26' height='24' rx='6' fill='#0d1117'/>
 <rect x='28' y='678' width='26' height='24' rx='6' fill='#21262d' stroke='#373e47'/>
-<text x='41' y='694.5' font-size='12.5' font-weight='600' text-anchor='middle' fill='#e6edf3'>L</text>
-<text x='132' y='694.5' font-size='14' fill='#e6edf3'>Loop on/off</text>
-<rect x='28' y='712' width='28' height='24' rx='6' fill='#0d1117'/>
-<rect x='28' y='710' width='28' height='24' rx='6' fill='#21262d' stroke='#373e47'/>
-<text x='42' y='726.5' font-size='12.5' font-weight='600' text-anchor='middle' fill='#e6edf3'>←</text>
-<text x='58' y='726.5' font-size='13' fill='#8b949e'>/</text>
-<rect x='68' y='712' width='28' height='24' rx='6' fill='#0d1117'/>
-<rect x='68' y='710' width='28' height='24' rx='6' fill='#21262d' stroke='#373e47'/>
-<text x='82' y='726.5' font-size='12.5' font-weight='600' text-anchor='middle' fill='#e6edf3'>→</text>
-<text x='132' y='726.5' font-size='14' fill='#e6edf3'>Previous / next chapter</text>
+<text x='41' y='694.5' font-size='12.5' font-weight='600' text-anchor='middle' fill='#e6edf3'>,</text>
+<text x='132' y='694.5' font-size='14' fill='#e6edf3'>Settings</text>
+<rect x='28' y='712' width='26' height='24' rx='6' fill='#0d1117'/>
+<rect x='28' y='710' width='26' height='24' rx='6' fill='#21262d' stroke='#373e47'/>
+<text x='41' y='726.5' font-size='12.5' font-weight='600' text-anchor='middle' fill='#e6edf3'>L</text>
+<text x='132' y='726.5' font-size='14' fill='#e6edf3'>Loop on/off</text>
+<rect x='28' y='744' width='28' height='24' rx='6' fill='#0d1117'/>
+<rect x='28' y='742' width='28' height='24' rx='6' fill='#21262d' stroke='#373e47'/>
+<text x='42' y='758.5' font-size='12.5' font-weight='600' text-anchor='middle' fill='#e6edf3'>←</text>
+<text x='58' y='758.5' font-size='13' fill='#8b949e'>/</text>
+<rect x='68' y='744' width='28' height='24' rx='6' fill='#0d1117'/>
+<rect x='68' y='742' width='28' height='24' rx='6' fill='#21262d' stroke='#373e47'/>
+<text x='82' y='758.5' font-size='12.5' font-weight='600' text-anchor='middle' fill='#e6edf3'>→</text>
+<text x='132' y='758.5' font-size='14' fill='#e6edf3'>Previous / next chapter</text>
 <text x='368' y='504' font-size='12' font-weight='700' letter-spacing='.6' fill='#8b949e'>WITH SHIFT</text>
 <rect x='368' y='520' width='28' height='24' rx='6' fill='#0d1117'/>
 <rect x='368' y='518' width='28' height='24' rx='6' fill='#21262d' stroke='#373e47'/>

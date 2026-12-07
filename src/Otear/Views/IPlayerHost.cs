@@ -13,5 +13,6 @@ public interface IPlayerHost
     Task OpenSubtitleAsync();
     void ShowSettings();
     void CloseMedia();
+    void OpenNewWindow();
     void OnControlsVisibilityChanged(bool visible);
 }

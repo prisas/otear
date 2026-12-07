@@ -71,7 +71,7 @@ $modifiers = @('Ctrl', 'Shift')
 # Combinations and mouse actions: each entry is "keys|description"; keys are separated by '+', '/' between
 # alternatives. Mouse actions use (round) pill caps.
 $combos = [ordered]@{
-    'With Ctrl'  = @('O|Open files', 'Shift+O|Open folder', 'U|Open URL', 'W|Close file', ',|Settings', 'L|Loop on/off', '←/→|Previous / next chapter')
+    'With Ctrl'  = @('O|Open files', 'Shift+O|Open folder', 'U|Open URL', 'W|Close file', 'N|New window', ',|Settings', 'L|Loop on/off', '←/→|Previous / next chapter')
     'With Shift' = @('←/→|Seek 1 s', 'S|Screenshot without subtitles')
     'Mouse'      = @('(Click)|Play / pause (see Settings)', '(Double-click)|Full screen', '(Drag)|Move the window', '(Wheel)|Volume', 'Shift+(Wheel)|Seek 5 s', 'Ctrl+(Wheel)|Speed', '(Right-click)|Menu')
 }

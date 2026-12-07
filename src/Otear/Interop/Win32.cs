@@ -70,6 +70,12 @@ internal static unsafe partial class Win32
     [LibraryImport("user32.dll")]
     public static partial uint GetDpiForWindow(nint hwnd);
 
+    public const uint WM_SETFOCUS = 0x0007;
+
+    /// <summary>The window with the keyboard focus in this thread's input queue (0 if none).</summary>
+    [LibraryImport("user32.dll")]
+    public static partial nint GetFocus();
+
     [LibraryImport("comctl32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetWindowSubclass(nint hwnd, delegate* unmanaged[Stdcall]<nint, uint, nint, nint, nuint, nuint, nint> proc, nuint id, nuint refData);

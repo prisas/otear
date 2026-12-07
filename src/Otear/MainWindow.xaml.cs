@@ -28,6 +28,7 @@ public sealed partial class MainWindow : Window, IPlayerHost
     private PlayerController _player = null!;
     private HdrDisplayService _hdr = null!;
     private WindowSizing _sizing = null!;
+    private IslandFocusKeeper _focusKeeper = null!;
     private ThumbnailService _thumbnails = null!;
     private OverlappedPresenter _overlapped = null!;
     private readonly nint _hwnd;
@@ -78,6 +79,7 @@ public sealed partial class MainWindow : Window, IPlayerHost
         Player.ControlBar.SeekBar.ThumbnailProvider = _thumbnails.Get;
         Player.ControlBar.SeekBar.ThumbnailWidth = 200;
         _sizing = new WindowSizing(_hwnd) { Enabled = Settings.LockAspectRatio, ContentSize = ContentPixelSize };
+        _focusKeeper = new IslandFocusKeeper(_hwnd, DispatcherQueue, () => Root.XamlRoot);
         Closed += OnClosed;
         try { TitleBarIcon.Source = new BitmapImage(new Uri(AppPaths.Asset("Logo.png"))); } catch { }
         _overlapped = OverlappedPresenter.Create();
@@ -665,6 +667,7 @@ public sealed partial class MainWindow : Window, IPlayerHost
         _thumbnails.Dispose();
         Step("thumbnails");
         _sizing.Dispose();
+        _focusKeeper.Dispose();
         _player.Dispose();
         Step("player");
         _settingsService.Dispose();
